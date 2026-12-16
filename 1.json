@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "description": "Top istememe, alan paylasimi, topsuz kosu ve animasyon cesitliligi (kisa find)",
+  "operations": [
+    {
+      "file": "src/game/player.js",
+      "action": "insert_after",
+      "find": "poseOverlays = [];",
+      "with": "\n    this.callForBall = 0;\n    this.avoidBall = 0;\n    this.scanTime = 0;\n    this.postPassRun = 0;"
+    },
+    {
+      "file": "src/game/player.js",
+      "action": "replace",
+      "find": "setPlantFoot(point) { this.plantFoot = point ? point.clone() : null; }",
+      "with": "setPlantFoot(point) { this.plantFoot = point ? point.clone() : null; }\n\n  requestBall(duration = .6) { this.callForBall = duration; }\n  avoidBallFor(duration = .5) { this.avoidBall = duration; }\n  startPostPassRun(duration = 1.2) { this.postPassRun = duration; }"
+    },
+    {
+      "file": "src/game/player.js",
+      "action": "insert_after",
+      "find": "if (this.dummyTime > 0) this.dummyTime = Math.max(0, this.dummyTime - dt);",
+      "with": "\n    if (this.callForBall > 0) this.callForBall = Math.max(0, this.callForBall - dt);\n    if (this.avoidBall > 0) this.avoidBall = Math.max(0, this.avoidBall - dt);\n    if (this.postPassRun > 0) this.postPassRun = Math.max(0, this.postPassRun - dt);\n    this.scanTime += dt;"
+    },
+    {
+      "file": "src/game/player.js",
+      "action": "replace",
+      "find": "} else if (type === 'keeper_dive') {",
+      "with": "} else if (type === 'call_for_ball') {\n      rotate('right_shoulder', axisZ, -1.4 * pulse);\n      rotate('right_elbow', axisZ, -.8 * pulse);\n      rotate('middle', axisZ, .12 * pulse);\n    } else if (type === 'avoid_ball') {\n      rotate('middle', axisX, .22 * pulse);\n      rotate('left_thigh', axisZ, .3 * pulse);\n      rotate('right_thigh', axisZ, -.3 * pulse);\n    } else if (type === 'scan') {\n      rotate('middle', axisY, Math.sin(t * 6) * .35);\n    } else if (type === 'post_pass_run') {\n      const stride = Math.sin(this.phase * 1.3);\n      rotate('left_thigh', axisX, .5 * stride * pulse);\n      rotate('right_thigh', axisX, -.5 * stride * pulse);\n      rotate('middle', axisX, -.15 * pulse);\n    } else if (type === 'keeper_dive') {"
+    },
+    {
+      "file": "src/game/player.js",
+      "action": "replace",
+      "find": ": this.stopTime > 0 ? { type: 'trap', progress: 1 - this.stopTime / .46, side: 1 }\n      : this.speed > .25 ? { type: 'locomotion', progress: this.phase / (2 * Math.PI), side: this.turnSide || 1 } : null));",
+      "with": ": this.postPassRun > 0 ? { type: 'post_pass_run', progress: 1 - this.postPassRun / 1.2, side: this.turnSide || 1 }\n      : this.callForBall > 0 ? { type: 'call_for_ball', progress: 1 - this.callForBall / .6, side: 1 }\n      : this.avoidBall > 0 ? { type: 'avoid_ball', progress: 1 - this.avoidBall / .5, side: 1 }\n      : this.speed > .25 ? { type: 'locomotion', progress: this.phase / (2 * Math.PI), side: this.turnSide || 1 }\n      : Math.sin(this.scanTime * .6) > .85 ? { type: 'scan', progress: this.scanTime, side: 1 }\n      : this.stopTime > 0 ? { type: 'trap', progress: 1 - this.stopTime / .46, side: 1 }\n      : null));"
+    },
+    {
+      "file": "src/game/player.js",
+      "action": "insert_after",
+      "find": "const axisX = new THREE.Vector3(1, 0, 0);",
+      "with": "\n    const axisY = new THREE.Vector3(0, 1, 0);"
+    },
+    {
+      "file": "src/game/player.js",
+      "action": "insert_after",
+      "find": "this.shieldPressure = 0;\n    this.endSkill();",
+      "with": "\n    this.callForBall = 0;\n    this.avoidBall = 0;\n    this.scanTime = 0;\n    this.postPassRun = 0;"
+    },
+    {
+      "file": "src/game/game.js",
+      "action": "replace",
+      "find": "if (!target && actor === closestToLoose) {\n        target = this.ball.position.clone().addScaledVector(this.ball.velocity, .22).setY(0);\n      }",
+      "with": "if (!target && actor === closestToLoose) {\n        target = this.ball.position.clone().addScaledVector(this.ball.velocity, .22).setY(0);\n      }\n      if (!target && ballFree && actor !== closestToLoose) {\n        const away = actor.position.clone().sub(this.ball.position).setY(0);\n        if (away.lengthSq() < 9) { away.normalize().multiplyScalar(3.5); target = actor.position.clone().add(away); actor.avoidBallFor(.5); }\n        else if (Math.random() < .01) actor.requestBall(.6);\n      }\n      if (target && actor === this.passReceiver && this.passKind === 'pass' && this.ball.wasControlled === false) {\n        actor.requestBall(.4);\n      }"
+    },
+    {
+      "file": "src/game/game.js",
+      "action": "replace",
+      "find": "for (const actor of this.actors) {\n      if (!actor.group.visible || actor === this.player) continue;",
+      "with": "const ballFree = !this.ball.wasControlled && !this.ball.scored && !this.ball.outOfPlay;\n    for (const actor of this.actors) {\n      if (!actor.group.visible || actor === this.player) continue;"
+    },
+    {
+      "file": "src/game/game.js",
+      "action": "insert_before",
+      "find": "if (this.practiceMode === 'match') this.match.onKick(actor, action);",
+      "with": "if (actor !== this.player) actor.startPostPassRun(1.2);\n    "
+    }
+  ]
+}

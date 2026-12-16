@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#091411" />
+  <meta name="description" content="EA Sports FC 27 oynanış mekaniklerinden esinlenen 3B futbol oyunu." />
+  <title>SAHA — FC 27 Oynanış</title>
+</head>
+<body>
+<div id="app">
+  <main id="game" class="game" aria-label="3 boyutlu futbol sahası">
+    <div id="game-canvas" class="game-canvas" aria-label="3 boyutlu saha"></div>
+    <div class="screen-tint" aria-hidden="true"></div>
+
+    <!-- FC 27 Yayın Tarzı Skor Tabelası -->
+    <div class="scoreboard" aria-label="Skor">
+      <span class="team-badge home">BİZ</span>
+      <span class="score-label" id="score-label-left">GOL</span><strong id="goals">00</strong>
+      <span class="score-dash">—</span><strong id="shots">00</strong><span class="score-label" id="score-label-right">ŞUT</span>
+      <span class="team-badge away is-hidden" id="away-badge">RAK</span>
+      <span class="match-clock is-hidden" id="match-clock">00:00</span>
+    </div>
+
+    <button type="button" class="esc-hint" id="mobile-menu-btn" aria-label="Menüyü aç"><kbd>ESC</kbd> MENÜ</button>
+
+    <!-- FC 27 Alt Sol Aktif Oyuncu Plakası -->
+    <div class="fc-player-plate" id="fc-player-plate">
+      <div class="plate-top"><span class="plate-num" id="plate-num">10</span><strong id="plate-name">OYUNCU 10</strong></div>
+      <div class="plate-stamina"><div class="plate-stamina-fill" id="plate-stamina-fill"></div></div>
+    </div>
+
+    <!-- FC 27 Alt Orta Canlı 2D Mini Radar -->
+    <div class="fc-radar-wrap is-hidden" id="fc-radar-wrap" aria-hidden="true">
+      <canvas id="fc-radar" width="168" height="108"></canvas>
+    </div>
+
+    <div class="quick-controls is-hidden" id="match-controls" aria-label="Maç kontrolleri">
+      <span><kbd>W</kbd> ARA PAS</span><span id="shield-indicator"><kbd>C</kbd> JOCKEY / KORU</span><span><kbd>S</kbd> MÜDAHALE</span><span><kbd>Q</kbd> KAVİSLİ KOŞU</span>
+    </div>
+    <div class="placement-hint is-hidden" id="placement-hint">OKLAR · TOPU TAŞI <button type="button" id="placement-confirm-btn">ENTER · YERLEŞTİR</button></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="charge-panel is-hidden" id="charge-panel" aria-live="polite">
+      <div class="charge-label"><span id="charge-title">ŞUT GÜCÜ</span><strong id="charge-percent">0%</strong></div>
+      <div class="charge-track"><div class="charge-fill" id="charge-fill"></div><span></span><span></span><span></span></div>
+      <div class="charge-hint" id="charge-hint">BIRAK VEYA DOLUNCA POWER SHOT</div>
+    </div>
+
+    <!-- Mobil Dokunmatik Kontroller -->
+    <div class="mobile-controls" id="mobile-controls" aria-label="Mobil dokunmatik kontroller">
+      <div class="touch-stick" id="touch-stick">
+        <div class="touch-stick-base"></div>
+        <div class="touch-stick-knob" id="touch-stick-knob"></div>
+      </div>
+
+      <div class="touch-buttons">
+        <div class="touch-row-top">
+          <button type="button" class="touch-btn mod" data-code="KeyQ">Q<small>AŞIRT/KOŞU</small></button>
+          <button type="button" class="touch-btn mod" data-code="KeyZ">Z<small>DEĞİŞ</small></button>
+          <button type="button" class="touch-btn mod" data-code="KeyC">C<small>JOCKEY/PLASE</small></button>
+          <button type="button" class="touch-btn mod sprint" data-code="ShiftLeft">DEPAR</button>
+        </div>
+        <div class="touch-diamond">
+          <button type="button" class="touch-btn action through" data-code="KeyW"><span>ARA PAS</span><small>W</small></button>
+          <button type="button" class="touch-btn action cross" data-code="KeyA"><span>ORTA / KAY</span><small>A</small></button>
+          <button type="button" class="touch-btn action pass" data-code="KeyS"><span>PAS / KAP</span><small>S</small></button>
+          <button type="button" class="touch-btn action shoot" data-code="KeyD"><span>ŞUT</span><small>D</small></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-overlay" id="pause-menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <div class="menu-shell">
+        <div class="menu-topline"><span><b>//</b> SAHA <small>FC 27 ENGINE</small></span><span class="version">PROTOTİP 0.12 · FC27</span></div>
+        <div class="menu-heading"><div><span class="eyebrow">OYUN MENÜSÜ</span><h1 id="menu-title">OYUN <em>DURDU.</em></h1><p id="practice-name">SERBEST ANTRENMAN</p></div><button type="button" class="menu-esc-close" id="menu-esc-close"><kbd>ESC</kbd></button></div>
+        <div class="menu-content">
+          <section class="menu-page" id="menu-home" aria-label="Ana menü">
+            <div class="home-layout">
+              <div class="main-actions">
+                <button type="button" id="start-button" class="menu-button primary"><span>ANTRENMANA BAŞLA</span><b>↗</b></button>
+                <button type="button" id="menu-training" class="menu-button"><span>ANTRENMAN ÇEŞİTLERİ <small>SERBEST · FRİKİK · KORNER · PENALTI</small></span><b>→</b></button>
+                <button type="button" id="practice-match" class="menu-button"><span>FC 27 MAÇ MODU <small>7'YE 7 · TAÇ, KORNER, AUT & MINI RADAR</small></span><b>→</b></button>
+                <button type="button" id="reset-button" class="menu-button compact"><span>KONUMU SIFIRLA</span><b>↻</b></button>
+              </div>
+              <div class="menu-settings">
+                <div class="settings-heading">OYUN AYARLARI <span>01 / 03</span></div>
+                <div class="setting"><div><strong>KAMERA</strong><small>POWER SHOT ZOOM & YAYIN AÇISI</small></div><button id="camera-button" type="button" aria-label="Kamerayı değiştir"><span id="camera-label">YANDAN</span> ↻</button></div>
+                <div class="camera-choices" aria-label="Kamera seç">
+                  <button id="camera-side" type="button">YANDAN</button><button id="camera-pov" type="button">POV</button><button id="camera-behind" type="button">ARKADAN</button>
+                </div>
+                <div class="setting"><div><strong>BLITZ CURL</strong><small>C + D İLE KULLAN</small></div><button id="blitz-button" type="button" aria-pressed="true"><span class="status-dot"></span><span id="blitz-label">AÇIK</span></button></div>
+                <div class="menu-links"><button id="guide-toggle" type="button" aria-expanded="false"><span id="guide-toggle-label">KONTROLLER</span> ↗</button><button id="skills-toggle" type="button" aria-expanded="false">HAREKETLER ↗</button></div>
+                <div class="menu-links"><button id="dummy-toggle" type="button">MANKEN AÇ / KAPAT</button><button id="fullscreen-button" type="button" aria-label="Tam ekranı aç">TAM EKRAN ↗</button></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="menu-page is-hidden" id="practice-panel" aria-label="Antrenman seçimleri">
+            <div class="page-header"><div><span class="eyebrow">ANTRENMAN</span><h2>ÇALIŞMANI SEÇ.</h2></div><button class="back-button" type="button" data-menu-back>← GERİ</button></div>
+            <div class="practice-grid">
+              <button id="practice-free" type="button" aria-pressed="true"><b>01</b><strong>SERBEST</strong><small>Şut, pas ve hareket denemeleri</small><span>↗</span></button>
+              <button id="practice-free-kick" type="button" aria-pressed="false"><b>02</b><strong>FRİKİK</strong><small>Baraj ve kaleciye karşı</small><span>↗</span></button>
+              <button id="practice-corner" type="button" aria-pressed="false"><b>03</b><strong>KORNER</strong><small>Tekrar seçerek taraf değiştir</small><span>↗</span></button>
+              <button id="practice-penalty" type="button" aria-pressed="false"><b>04</b><strong>PENALTI</strong><small>Kaleciye karşı penaltı / Panenka</small><span>↗</span></button>
+            </div>
+            <div class="placement-card"><div><strong>FRİKİK TOPUNU TAŞI</strong><small>Oklarla sahada yerleştir, Enter ile onayla.</small></div><button id="place-ball" type="button">YERLEŞTİR ↗</button></div>
+            <p class="page-foot" id="practice-hint">DURAN TOPLAR VURULANA KADAR HAREKETSİZDİR.</p>
+          </section>
+
+          <section class="menu-page is-hidden" id="guide-panel" aria-label="Klavye kontrolleri" aria-hidden="true">
+            <div class="page-header"><div><span class="eyebrow">KLAVYE</span><h2>FC 27 KONTROLLERİ.</h2></div><button class="back-button" type="button" data-menu-back>← GERİ</button></div>
+            <div class="guide-grid">
+              <div><kbd>↑ ↓ ← →</kbd><span>Hareket / hassas yönlendirme</span></div><div><kbd>SHIFT / E</kbd><span>Depar / savunmada 2. adam baskısı</span></div>
+              <div><kbd>D</kbd><span>Şut · %85+ Power Shot Zoom</span></div><div><kbd>C + D</kbd><span>Plase / Blitz Curl</span></div>
+              <div><kbd>Q + D</kbd><span>Aşırtma / penaltıda Panenka</span></div>
+              <div><kbd>C (BASILI)</kbd><span>Topu koru / savunmada hızlı Jockey</span></div><div><kbd>S / A (SAVUNMA)</kbd><span>Ayakta müdahale / kayarak müdahale</span></div>
+              <div><kbd>W / C + S</kbd><span>Hassas ara pas / sert yerden pas</span></div>
+              <div><kbd>Q / C + W</kbd><span>Kavisli koşu tetikle / verkaç</span></div><div><kbd>C + E</kbd><span>Super Cancel (vuruş/koşu iptali)</span></div>
+              <div><kbd>A</kbd><span>Ceza sahasına orta</span></div><div><kbd>Z</kbd><span>Oyuncu değiştir</span></div>
+              <div><kbd>I J K L U</kbd><span>Sağ analog çalım / U ×2 rainbow</span></div><div><kbd>ESC</kbd><span>Duraklat / menü</span></div>
+            </div>
+            <p class="page-foot">TEK PAS: İLK PAS YOLDAYKEN YÖN + S/W'YE TEKRAR BAS. ALICI TOPU DURDURMADAN YÖNLENDİRİR.</p>
+            <p class="page-foot" id="movement-hint">YANDAN: → İLERİ · ARKADAN / POV: ↑ İLERİ</p>
+          </section>
+
+          <section class="menu-page is-hidden" id="skills-panel" aria-label="Hareket rehberi" aria-hidden="true">
+            <div class="page-header"><div><span class="eyebrow">BECERİLER</span><h2>HAREKETLER.</h2></div><button class="back-button" id="skills-close" type="button">← GERİ</button></div>
+            <p class="page-copy">D şut gücü (%85 üzeri Power Shot Zoom), A orta şiddeti; S/W pas hızını değiştirir. C+S sert yerden pas, Q kavisli koşu tetikler.</p>
+            <div class="move-list">
+              <div><b>Power Shot Zoom</b><span>D'yi %85+ doldur · dinamik kamera yakınlaşması</span></div>
+              <div><b>Plase / Blitz</b><span>C+D + yön · Blitz menüden açık / kapalı</span></div>
+              <div><b>Aşırtma / Panenka</b><span>Q+D · penaltıda Panenka</span></div>
+              <div><b>Kavisli Koşu / Verkaç</b><span>Q tek basış / C+W</span></div>
+              <div><b>Super Cancel</b><span>C+E ile aktif şut veya koşuyu iptal et</span></div>
+              <div><b>Double touch / step over</b><span>I veya K → → / I → →+↑ / K → →+↓</span></div>
+              <div><b>Matthews / heel chop</b><span>I → →+↓ / K → →+↑ · I → ↓ / K → ↑</span></div>
+              <div><b>Cruyff / cross over</b><span>J → ↑ veya ↓ / L → ↑ veya ↓</span></div>
+              <div><b>Roulette / Elastico</b><span>I → L → K → J → → / K+L → →+↑</span></div>
+              <div><b>Rainbow</b><span>U'ya iki kez hızlı bas</span></div>
+            </div>
+            <p class="page-foot">SAĞ ANALOG: I/J/K/L/U · ALTERNATİF: NUMLock AÇIK NUMPAD 8/4/2/6/5</p>
+          </section>
+        </div>
+        <div class="menu-footer"><span>SAHA <i>/</i> FC 27 ENGINE</span><span id="menu-footer-hint">OYUNA DÖNMEK İÇİN ESC</span></div>
+      </div>
+    </div>
+    <div class="loading" id="loading"><strong>//</strong><span>SAHA HAZIRLANIYOR...</span></div>
+    <div class="error-panel is-hidden" id="error-panel" role="alert"><h2>Saha açılamadı.</h2><p id="error-message">WebGL destekli güncel bir tarayıcıyla yeniden deneyin.</p></div>
+    <noscript><div class="error-panel"><h2>JavaScript gerekli.</h2><p>Oyunu çalıştırmak için JavaScript'i etkinleştirin.</p></div></noscript>
+  </main>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
